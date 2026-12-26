@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+actor Student
+actor Tutor
+actor Admin
+
+rectangle "OfficeHours & LabSlot Tracker" {
+  usecase "Sign in / Sign out\n(PBKDF2-SHA256 + HMAC cookie)" as UC_Auth
+  usecase "Browse open slots &\nremaining seats" as UC_Browse
+  usecase "Book slot\n(capacity, overlap & cutoff rules)" as UC_Book
+  usecase "Cancel own booking\n(before server cutoff)" as UC_Cancel
+  usecase "View own booking history\n(append-only ledger)" as UC_StudentHist
+
+  usecase "Create / close office-hour\nor lab slot" as UC_ManageSlot
+  usecase "View slot roster" as UC_Roster
+  usecase "Mark attendance\n(CHECKED_IN / NO_SHOW / COMPLETED)" as UC_Attend
+
+  usecase "Create / activate /\ndeactivate user accounts" as UC_Users
+  usecase "View all bookings &\nglobal audit ledger" as UC_GlobalAudit
+}
+
+Student --> UC_Auth
+Student --> UC_Browse
+Student --> UC_Book
+Student --> UC_Cancel
+Student --> UC_StudentHist
+
+Tutor --> UC_Auth
+Tutor --> UC_Browse
+Tutor --> UC_ManageSlot
+Tutor --> UC_Roster
+Tutor --> UC_Attend
+
+Admin --> UC_Auth
+Admin --> UC_Browse
+Admin --> UC_ManageSlot
+Admin --> UC_Users
+Admin --> UC_GlobalAudit
+@enduml

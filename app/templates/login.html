@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign in — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="login-grid">
+  <div class="card login-card">
+    <h1>Sign in</h1>
+    <p class="muted">
+      Use a seeded student, tutor, or admin account to access office-hour bookings,
+      lab slots, and the append-only audit ledger.
+    </p>
+
+    <div id="login-alert" class="alert alert-error hidden" role="alert"></div>
+
+    <form id="login-form" class="stack">
+      <label class="field">
+        <span>Email</span>
+        <input id="login-email" name="email" type="email" autocomplete="username" required placeholder="student1@campus.example">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter password">
+      </label>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+
+    <div class="login-links">
+      <a href="/api/docs" target="_blank" rel="noopener">OpenAPI / Swagger UI (/api/docs)</a>
+      <span>·</span>
+      <a href="/health" target="_blank" rel="noopener">Health probe (/health)</a>
+    </div>
+  </div>
+
+  <div class="card info-card">
+    <h2>Core Booking Rules</h2>
+    <ul class="rule-list">
+      <li><strong>Capacity &amp; overlap control:</strong> Duplicate bookings, full slots, and overlapping reservations return HTTP <code>409 Conflict</code>.</li>
+      <li><strong>Server-clock cutoffs:</strong> Exact cutoff equality closes bookings and cancellations on UTC server time.</li>
+      <li><strong>Append-only history:</strong> Every booking, cancellation, check-in, no-show, and completion appends an immutable ledger event.</li>
+      <li><strong>Role-based access:</strong> Authentication verifies PBKDF2-SHA256 hashes stored in private Amazon S3 with HMAC-signed HttpOnly session cookies and CSRF protection.</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

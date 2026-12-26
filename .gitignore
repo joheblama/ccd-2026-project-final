@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project secrets, deployment bundles, and raw unredacted evidence
+.deploy-secrets.env
+eb-bundle.zip
+*.zip
+evidence/*.raw.*

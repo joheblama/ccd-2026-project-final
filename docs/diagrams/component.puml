@@ -1,0 +1,42 @@
+@startuml
+skinparam componentStyle rectangle
+
+actor "Browser Client\n(Student / Tutor / Admin)" as Browser
+actor "API Client\n(Swagger / curl)" as ApiClient
+
+cloud "Amazon Web Services (ap-southeast-2)" {
+  node "Amazon CloudFront" as CF {
+    component "HTTPS Edge Distribution\n(TLS termination)" as Edge
+  }
+
+  node "AWS Elastic Beanstalk (PaaS)\nSingle Instance · Python 3.12 · AL2023" as EB {
+    component "nginx Reverse Proxy" as Nginx
+    component "FastAPI + Uvicorn (1 worker)\napp/main.py" as API
+    component "Security Layer\nPBKDF2-SHA256 · HMAC · CSRF · RBAC" as Sec
+    component "Domain Service\napp/service.py" as Svc
+    component "S3 JSON Store (RLock)\napp/s3_store.py" as Store
+  }
+
+  database "Private Amazon S3 Bucket\n(Public Access Blocked · Versioned · AES-256)" as S3 {
+    artifact "data/users.json" as FUsers
+    artifact "data/slots.json" as FSlots
+    artifact "data/bookings.json" as FBookings
+    artifact "data/history.json\n(append-only)" as FHistory
+    artifact "auth/credentials.json\n(PBKDF2 hashes)" as FCreds
+  }
+
+  component "IAM Instance Profile\n(least-privilege S3 policy)" as IAM
+  component "Amazon CloudWatch Logs" as CW
+}
+
+Browser --> Edge : HTTPS + HttpOnly cookie + X-CSRF-Token
+ApiClient --> Edge : HTTPS + Bearer token
+Edge --> Nginx : HTTP origin
+Nginx --> API
+API --> Sec
+API --> Svc
+Svc --> Store
+Store --> S3 : boto3 (IAM role, no static keys)
+IAM ..> Store : temporary creds
+API --> CW : stdout/stderr logs
+@enduml

@@ -1,0 +1,16 @@
+.git/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+.deploy-secrets.env
+*.zip
+tests/
+docs/
+scripts/
+evidence/
+README.md
+requirements-dev.txt

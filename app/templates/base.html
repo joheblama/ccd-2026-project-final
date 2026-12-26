@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">OH</span>
+        <div>
+          <div class="brand-name">{{ app_name }}</div>
+          <div class="brand-sub">FastAPI · Elastic Beanstalk · Private S3 JSON Store</div>
+        </div>
+      </div>
+      {% if user is defined and user %}
+      <div class="topbar-user">
+        <span class="pill role-{{ user.role.value }}">{{ user.role.value | upper }}</span>
+        <span class="user-label">{{ user.full_name }} ({{ user.email }})</span>
+        <a href="/api/docs" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">API Docs</a>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Sign out</button>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container page-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer container">
+    <span>OfficeHours &amp; LabSlot Tracker · COMP637 Cloud Computing Development</span>
+    <span id="server-clock" class="mono"></span>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

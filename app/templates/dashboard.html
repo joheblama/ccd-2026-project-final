@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block content %}
+<div id="dashboard-root" data-user-id="{{ user.user_id }}" data-user-role="{{ user.role.value }}" data-server-time="{{ server_time_utc }}">
+  <div id="toast" class="alert hidden" role="status" aria-live="polite"></div>
+
+  <section class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Open / Total Slots</div>
+      <div class="stat-value" id="stat-slots">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Visible Bookings</div>
+      <div class="stat-value" id="stat-bookings">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">History Events</div>
+      <div class="stat-value" id="stat-history">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Server Time (UTC)</div>
+      <div class="stat-value mono stat-time" id="stat-clock">{{ server_time_utc }}</div>
+    </div>
+  </section>
+
+  {% if user.role.value in ["tutor", "admin"] %}
+  <section class="card">
+    <div class="card-header">
+      <h2>Create Office-Hour / Lab Slot</h2>
+      <span class="muted">Times are stored and enforced in UTC on the server clock.</span>
+    </div>
+    <form id="create-slot-form" class="form-grid">
+      <label class="field">
+        <span>Title</span>
+        <input name="title" type="text" required minlength="3" maxlength="120" placeholder="Week 12 Revision Clinic">
+      </label>
+      <label class="field">
+        <span>Type</span>
+        <select name="slot_type">
+          <option value="office_hours">Office Hours</option>
+          <option value="lab_slot">Lab Slot</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Location</span>
+        <input name="location" type="text" required placeholder="Room B-204">
+      </label>
+      <label class="field">
+        <span>Capacity</span>
+        <input name="capacity" type="number" min="1" max="200" value="2" required>
+      </label>
+      <label class="field">
+        <span>Start (UTC)</span>
+        <input name="start_at" type="datetime-local" required>
+      </label>
+      <label class="field">
+        <span>End (UTC)</span>
+        <input name="end_at" type="datetime-local" required>
+      </label>
+      <label class="field">
+        <span>Booking Cutoff (UTC)</span>
+        <input name="booking_cutoff_at" type="datetime-local" required>
+      </label>
+      <label class="field">
+        <span>Cancel Cutoff (UTC)</span>
+        <input name="cancel_cutoff_at" type="datetime-local" required>
+      </label>
+      <label class="field field-wide">
+        <span>Notes</span>
+        <input name="notes" type="text" maxlength="500" placeholder="Optional guidance for students">
+      </label>
+      <div class="field-wide">
+        <button type="submit" class="btn btn-primary">Publish Slot</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Available Slots</h2>
+      <button id="refresh-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>Window (UTC)</th>
+            <th>Cutoffs (UTC)</th>
+            <th>Seats</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="slots-body">
+          <tr><td colspan="6" class="muted">Loading slots…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>{% if user.role.value == "student" %}My Bookings{% elif user.role.value == "tutor" %}Slot Roster{% else %}All Bookings{% endif %}</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Slot</th>
+            <th>Student</th>
+            <th>Topic</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="bookings-body">
+          <tr><td colspan="6" class="muted">Loading bookings…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Append-Only Booking History Ledger</h2>
+      <span class="muted">Immutable chronological audit log (never overwritten or deleted).</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp (UTC)</th>
+            <th>Booking</th>
+            <th>Slot</th>
+            <th>Student</th>
+            <th>Transition</th>
+            <th>Actor</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody id="history-body">
+          <tr><td colspan="7" class="muted">Loading history…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if user.role.value == "admin" %}
+  <section class="card">
+    <div class="card-header">
+      <h2>Admin — User Accounts</h2>
+    </div>
+    <form id="create-user-form" class="form-grid compact-form">
+      <label class="field">
+        <span>Full name</span>
+        <input name="full_name" type="text" required minlength="2" maxlength="120" placeholder="New User">
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input name="email" type="email" required placeholder="user@campus.example">
+      </label>
+      <label class="field">
+        <span>Role</span>
+        <select name="role">
+          <option value="student">Student</option>
+          <option value="tutor">Tutor</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Password (min 10 chars)</span>
+        <input name="password" type="password" required minlength="10" maxlength="256">
+      </label>
+      <div class="field-wide">
+        <button type="submit" class="btn btn-primary btn-sm">Create User</button>
+      </div>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="users-body">
+          <tr><td colspan="6" class="muted">Loading users…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
