@@ -1,20 +1,19 @@
 @startuml
 skinparam componentStyle rectangle
+skinparam shadowing false
 
 actor "Browser Client\n(Student / Tutor / Admin)" as Browser
 actor "API Client\n(Swagger / curl)" as ApiClient
 
 cloud "Amazon Web Services (ap-southeast-2)" {
-  node "Amazon CloudFront" as CF {
-    component "HTTPS Edge Distribution\n(TLS termination)" as Edge
-  }
-
-  node "AWS Elastic Beanstalk (PaaS)\nSingle Instance · Python 3.12 · AL2023" as EB {
-    component "nginx Reverse Proxy" as Nginx
-    component "FastAPI + Uvicorn (1 worker)\napp/main.py" as API
-    component "Security Layer\nPBKDF2-SHA256 · HMAC · CSRF · RBAC" as Sec
-    component "Domain Service\napp/service.py" as Svc
-    component "S3 JSON Store (RLock)\napp/s3_store.py" as Store
+  node "AWS Elastic Beanstalk (PaaS)\nofficehours-tracker-prod · Python 3.12 · AL2023" as EB {
+    node "Amazon EC2 (t3.micro, Single Instance)" as EC2 {
+      component "nginx Reverse Proxy\n(Port 80)" as Nginx
+      component "FastAPI + Uvicorn (1 worker)\napp/main.py" as API
+      component "Security Layer\nPBKDF2-SHA256 · HMAC · CSRF · RBAC" as Sec
+      component "Domain Service\napp/service.py" as Svc
+      component "S3 JSON Store (RLock)\napp/s3_store.py" as Store
+    }
   }
 
   database "Private Amazon S3 Bucket\n(Public Access Blocked · Versioned · AES-256)" as S3 {
@@ -25,18 +24,25 @@ cloud "Amazon Web Services (ap-southeast-2)" {
     artifact "auth/credentials.json\n(PBKDF2 hashes)" as FCreds
   }
 
-  component "IAM Instance Profile\n(least-privilege S3 policy)" as IAM
-  component "Amazon CloudWatch Logs" as CW
+  component "AWS IAM\nLeast-Privilege Instance Profile\n(zero static AWS keys)" as IAM
+  component "Amazon CloudWatch Logs\n(7-day retention)" as CW
+  component "AWS Billing & Budgets\n(cost monitoring & alerts)" as Billing
 }
 
-Browser --> Edge : HTTPS + HttpOnly cookie + X-CSRF-Token
-ApiClient --> Edge : HTTPS + Bearer token
-Edge --> Nginx : HTTP origin
+Browser --> Nginx : HTTP (COOKIE_SECURE=false)\nHttpOnly cookie + X-CSRF-Token
+ApiClient --> Nginx : HTTP + Bearer token
 Nginx --> API
 API --> Sec
 API --> Svc
 Svc --> Store
-Store --> S3 : boto3 (IAM role, no static keys)
-IAM ..> Store : temporary creds
+Store --> S3 : boto3 (temporary IAM creds)
+IAM ..> Store : assume role
 API --> CW : stdout/stderr logs
+Billing ..> EB : budget monitoring
+
+note bottom of Nginx
+  Deferred for future work:
+  - Amazon CloudFront (HTTPS / TLS, COOKIE_SECURE=true)
+  - Amazon RDS / PostgreSQL (multi-instance ACID scaling)
+end note
 @enduml
